@@ -1,5 +1,6 @@
-//! HORSE poker in Bevy 0.18 — a heads-up game against an AI named Riley that
-//! rotates through the five HORSE variants one hand at a time.
+//! HORSE poker in Bevy 0.18 — a three-handed game against two AI opponents
+//! (Riley, Morgan) that rotates through the five HORSE variants one hand at a
+//! time.
 //!
 //! Controls:
 //!   F = fold        C = check / call        B = bet / raise
@@ -16,24 +17,33 @@ use audio::{AudioAssets, Sfx, build_audio_assets, play_sfx};
 use bevy::audio::{AudioSource, Volume};
 use bevy::prelude::*;
 use cards::Card;
-use horse::{Action, Phase, Table, YOU};
+use horse::{Action, NAMES, Phase, Table, YOU};
 
 // ---------------------------------------------------------------------------
 // Layout
 // ---------------------------------------------------------------------------
 
-const CARD_W: f32 = 78.0;
-const CARD_H: f32 = 112.0;
-const CARD_GAP: f32 = 14.0;
-const RILEY_Y: f32 = 175.0;
-const BOARD_Y: f32 = 25.0;
-const YOU_Y: f32 = -160.0;
-const ROW_LEFT: f32 = -470.0;
+const CARD_W: f32 = 66.0;
+const CARD_H: f32 = 94.0;
+const CARD_GAP: f32 = 10.0;
+const ROW_LEFT: f32 = -470.0; // x of each player's name label
+const CARD_X0: f32 = -300.0; // x of each player's first card
+const BOARD_Y: f32 = -30.0;
 
 const BTN_W: f32 = 150.0;
 const BTN_H: f32 = 50.0;
-const BTN_Y: f32 = -330.0;
+const BTN_Y: f32 = -340.0;
 const BTN_XS: [f32; 4] = [-360.0, -180.0, 0.0, 220.0];
+
+/// Vertical position of each seat's row. Seat 0 (You) sits at the bottom; the
+/// two opponents stack along the top.
+fn seat_row_y(seat: usize) -> f32 {
+    match seat {
+        0 => -185.0,
+        1 => 250.0,
+        _ => 110.0,
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Markers
@@ -49,10 +59,6 @@ struct PotText;
 struct StatusText;
 #[derive(Component)]
 struct ShowdownText;
-#[derive(Component)]
-struct YouInfo;
-#[derive(Component)]
-struct RileyInfo;
 
 #[derive(Component, Clone, Copy, PartialEq, Eq)]
 enum Btn {
@@ -74,7 +80,7 @@ pub fn main() {
     App::new()
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
-                title: "HORSE Poker".to_string(),
+                title: "Bevy HORSE".to_string(),
                 resolution: (1100u32, 820u32).into(),
                 // Mobile: take the whole screen and respect notches.
                 resizable: true,
@@ -129,17 +135,13 @@ fn setup(
     commands.insert_resource(assets);
 
     let gold = Color::srgb(0.95, 0.85, 0.4);
-    let white = Color::WHITE;
 
-    spawn_text(&mut commands, &font, "HORSE POKER", 36.0, gold, 0.0, 370.0, ());
-    spawn_text(&mut commands, &font, "", 24.0, gold, 0.0, 325.0, GameLabel);
+    spawn_text(&mut commands, &font, "BEVY HORSE", 34.0, gold, 0.0, 388.0, ());
+    spawn_text(&mut commands, &font, "", 23.0, gold, 0.0, 348.0, GameLabel);
 
-    spawn_text(&mut commands, &font, "", 22.0, white, ROW_LEFT, RILEY_Y, RileyInfo);
-    spawn_text(&mut commands, &font, "", 22.0, white, ROW_LEFT, YOU_Y, YouInfo);
-
-    spawn_text(&mut commands, &font, "", 24.0, Color::srgb(1.0, 0.92, 0.6), 0.0, 95.0, PotText);
-    spawn_text(&mut commands, &font, "", 24.0, Color::srgb(1.0, 0.96, 0.78), 0.0, -255.0, StatusText);
-    spawn_text(&mut commands, &font, "", 19.0, Color::srgb(0.85, 0.95, 0.85), 330.0, 70.0, ShowdownText);
+    spawn_text(&mut commands, &font, "", 26.0, Color::srgb(1.0, 0.92, 0.6), 430.0, 250.0, PotText);
+    spawn_text(&mut commands, &font, "", 22.0, Color::srgb(1.0, 0.96, 0.78), 0.0, -262.0, StatusText);
+    spawn_text(&mut commands, &font, "", 17.0, Color::srgb(0.85, 0.95, 0.85), 430.0, 30.0, ShowdownText);
 
     spawn_button(&mut commands, &font, Btn::Fold, BTN_XS[0]);
     spawn_button(&mut commands, &font, Btn::Call, BTN_XS[1]);
@@ -300,8 +302,6 @@ fn redraw(
         Query<&mut Text2d, With<PotText>>,
         Query<&mut Text2d, With<StatusText>>,
         Query<&mut Text2d, With<ShowdownText>>,
-        Query<&mut Text2d, With<YouInfo>>,
-        Query<&mut Text2d, With<RileyInfo>>,
         Query<(&BtnLabel, &mut Text2d)>,
     )>,
     mut btn_sprites: Query<(&Btn, &mut Sprite)>,
@@ -316,15 +316,14 @@ fn redraw(
         commands.entity(e).despawn();
     }
 
-    // Riley's hand (hidden cards face down unless shown or at showdown).
-    draw_hand(&mut commands, font, &table.cards[1], &table.up[1], RILEY_Y, 1, table.revealed);
+    // Each player's row (name + stack + cards).
+    for seat in 0..table.stacks.len() {
+        draw_player(&mut commands, font, &table, seat);
+    }
     // Community board for the flop games.
     if !table.board.is_empty() {
-        let ups = vec![true; table.board.len()];
-        draw_hand(&mut commands, font, &table.board, &ups, BOARD_Y, 9, true);
+        draw_board(&mut commands, font, &table.board);
     }
-    // Your hand (always face up to you).
-    draw_hand(&mut commands, font, &table.cards[0], &table.up[0], YOU_Y, 0, true);
 
     set_text(
         &mut texts.p0(),
@@ -335,14 +334,12 @@ fn redraw(
             table.variant.letter()
         ),
     );
-    set_text(&mut texts.p1(), format!("Pot: {}", table.current_pot()));
+    set_text(&mut texts.p1(), format!("Pot\n{}", table.current_pot()));
     set_text(&mut texts.p2(), table.message.clone());
     set_text(&mut texts.p3(), table.showdown_lines.join("\n"));
-    set_text(&mut texts.p4(), format!("You    ${}", table.stacks[0]));
-    set_text(&mut texts.p5(), format!("Riley    ${}", table.stacks[1]));
 
     // Update button labels + colors.
-    for (label, mut text) in &mut texts.p6() {
+    for (label, mut text) in &mut texts.p4() {
         text.0 = match label.0 {
             Btn::Fold => "FOLD (F)".into(),
             Btn::Call => table.call_label(),
@@ -389,21 +386,42 @@ fn button_color(kind: Btn, on: bool) -> Color {
     }
 }
 
-/// Lay a hand out left-to-right starting near the row's left edge.
-fn draw_hand(
-    commands: &mut Commands,
-    font: &Handle<Font>,
-    hand: &[Card],
-    up: &[bool],
-    y: f32,
-    owner: usize,
-    reveal: bool,
-) {
-    for (i, card) in hand.iter().enumerate() {
-        let x = ROW_LEFT + 95.0 + i as f32 * (CARD_W + CARD_GAP);
-        // Your own cards (owner 0) and the board (owner 9) are always visible.
-        let visible = owner == 0 || owner == 9 || reveal || up.get(i).copied().unwrap_or(false);
+/// Draw one player's row: a two-line name/stack label plus their cards. An
+/// opponent's cards stay face down until they're publicly up or it's showdown;
+/// a folded player's whole row is dimmed and shown face down.
+fn draw_player(commands: &mut Commands, font: &Handle<Font>, table: &Table, seat: usize) {
+    let y = seat_row_y(seat);
+    let folded = table.folded[seat];
+    let your_turn = table.phase == Phase::Betting && table.to_act == seat;
+
+    let dealer = if seat == table.button { " (D)" } else { "" };
+    let tail = if folded { "folded" } else { "" };
+    let label = format!("{}{}\n${}  {}", NAMES[seat], dealer, table.stacks[seat], tail);
+    let color = if folded {
+        Color::srgb(0.5, 0.5, 0.5)
+    } else if your_turn {
+        Color::srgb(1.0, 0.85, 0.3)
+    } else {
+        Color::WHITE
+    };
+    spawn_text(commands, font, &label, 19.0, color, ROW_LEFT, y, CardVisual);
+
+    for (i, card) in table.cards[seat].iter().enumerate() {
+        let x = CARD_X0 + i as f32 * (CARD_W + CARD_GAP);
+        let visible = !folded
+            && (seat == YOU || table.revealed || table.up[seat].get(i).copied().unwrap_or(false));
         spawn_card(commands, font, *card, x, y, !visible);
+    }
+}
+
+/// Lay the community board out centered (slightly right of screen center).
+fn draw_board(commands: &mut Commands, font: &Handle<Font>, board: &[Card]) {
+    let n = board.len() as f32;
+    let span = n * CARD_W + (n - 1.0).max(0.0) * CARD_GAP;
+    let start = 70.0 - span / 2.0 + CARD_W / 2.0;
+    for (i, card) in board.iter().enumerate() {
+        let x = start + i as f32 * (CARD_W + CARD_GAP);
+        spawn_card(commands, font, *card, x, BOARD_Y, false);
     }
 }
 
