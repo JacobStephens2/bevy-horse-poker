@@ -87,12 +87,23 @@ pub fn main() {
         .add_systems(Startup, setup)
         .add_systems(
             Update,
-            (keyboard_input, mouse_input, redraw, play_pending_sounds).chain(),
+            (keyboard_input, pointer_input, redraw, play_pending_sounds).chain(),
         )
         .run();
 }
 
-fn setup(mut commands: Commands, mut sources: ResMut<Assets<AudioSource>>) {
+/// DejaVu Sans, embedded so the card-suit glyphs (♠♥♦♣) and dashes render on
+/// every platform. Bevy's tiny built-in font lacks them.
+const FONT_BYTES: &[u8] = include_bytes!("../assets/fonts/DejaVuSans.ttf");
+
+#[derive(Resource, Clone)]
+struct UiFont(Handle<Font>);
+
+fn setup(
+    mut commands: Commands,
+    mut sources: ResMut<Assets<AudioSource>>,
+    mut fonts: ResMut<Assets<Font>>,
+) {
     // Scale so the whole table is always visible, whatever the screen aspect.
     commands.spawn((
         Camera2d,
@@ -105,6 +116,10 @@ fn setup(mut commands: Commands, mut sources: ResMut<Assets<AudioSource>>) {
         }),
     ));
 
+    // Register the embedded font once and share its handle.
+    let font = fonts.add(Font::try_from_bytes(FONT_BYTES.to_vec()).expect("valid font"));
+    commands.insert_resource(UiFont(font.clone()));
+
     // Audio: build clips, store handles, start the looping music bed.
     let assets = build_audio_assets(&mut sources);
     commands.spawn((
@@ -116,47 +131,24 @@ fn setup(mut commands: Commands, mut sources: ResMut<Assets<AudioSource>>) {
     let gold = Color::srgb(0.95, 0.85, 0.4);
     let white = Color::WHITE;
 
-    spawn_text(&mut commands, "HORSE POKER", 36.0, gold, 0.0, 370.0, ());
-    spawn_text(&mut commands, "", 24.0, gold, 0.0, 325.0, GameLabel);
+    spawn_text(&mut commands, &font, "HORSE POKER", 36.0, gold, 0.0, 370.0, ());
+    spawn_text(&mut commands, &font, "", 24.0, gold, 0.0, 325.0, GameLabel);
 
-    spawn_text(&mut commands, "", 22.0, white, ROW_LEFT, RILEY_Y, RileyInfo);
-    spawn_text(&mut commands, "", 22.0, white, ROW_LEFT, YOU_Y, YouInfo);
+    spawn_text(&mut commands, &font, "", 22.0, white, ROW_LEFT, RILEY_Y, RileyInfo);
+    spawn_text(&mut commands, &font, "", 22.0, white, ROW_LEFT, YOU_Y, YouInfo);
 
-    spawn_text(
-        &mut commands,
-        "",
-        24.0,
-        Color::srgb(1.0, 0.92, 0.6),
-        0.0,
-        95.0,
-        PotText,
-    );
-    spawn_text(
-        &mut commands,
-        "",
-        24.0,
-        Color::srgb(1.0, 0.96, 0.78),
-        0.0,
-        -255.0,
-        StatusText,
-    );
-    spawn_text(
-        &mut commands,
-        "",
-        19.0,
-        Color::srgb(0.85, 0.95, 0.85),
-        330.0,
-        70.0,
-        ShowdownText,
-    );
+    spawn_text(&mut commands, &font, "", 24.0, Color::srgb(1.0, 0.92, 0.6), 0.0, 95.0, PotText);
+    spawn_text(&mut commands, &font, "", 24.0, Color::srgb(1.0, 0.96, 0.78), 0.0, -255.0, StatusText);
+    spawn_text(&mut commands, &font, "", 19.0, Color::srgb(0.85, 0.95, 0.85), 330.0, 70.0, ShowdownText);
 
-    spawn_button(&mut commands, Btn::Fold, BTN_XS[0]);
-    spawn_button(&mut commands, Btn::Call, BTN_XS[1]);
-    spawn_button(&mut commands, Btn::Raise, BTN_XS[2]);
-    spawn_button(&mut commands, Btn::Next, BTN_XS[3]);
+    spawn_button(&mut commands, &font, Btn::Fold, BTN_XS[0]);
+    spawn_button(&mut commands, &font, Btn::Call, BTN_XS[1]);
+    spawn_button(&mut commands, &font, Btn::Raise, BTN_XS[2]);
+    spawn_button(&mut commands, &font, Btn::Next, BTN_XS[3]);
 
     spawn_text(
         &mut commands,
+        &font,
         "F = Fold    C = Check/Call    B = Bet/Raise    Space = Next hand",
         16.0,
         Color::srgb(0.8, 0.85, 0.8),
@@ -166,8 +158,17 @@ fn setup(mut commands: Commands, mut sources: ResMut<Assets<AudioSource>>) {
     );
 }
 
+fn text_font(font: &Handle<Font>, size: f32) -> TextFont {
+    TextFont {
+        font: font.clone(),
+        font_size: size,
+        ..default()
+    }
+}
+
 fn spawn_text(
     commands: &mut Commands,
+    font: &Handle<Font>,
     text: &str,
     size: f32,
     color: Color,
@@ -177,17 +178,15 @@ fn spawn_text(
 ) {
     commands.spawn((
         Text2d::new(text),
-        TextFont {
-            font_size: size,
-            ..default()
-        },
+        text_font(font, size),
         TextColor(color),
         Transform::from_xyz(x, y, 1.0),
         marker,
     ));
 }
 
-fn spawn_button(commands: &mut Commands, kind: Btn, x: f32) {
+fn spawn_button(commands: &mut Commands, font: &Handle<Font>, kind: Btn, x: f32) {
+    let font = font.clone();
     commands
         .spawn((
             Sprite {
@@ -202,10 +201,7 @@ fn spawn_button(commands: &mut Commands, kind: Btn, x: f32) {
             p.spawn((
                 Text2d::new(""),
                 BtnLabel(kind),
-                TextFont {
-                    font_size: 20.0,
-                    ..default()
-                },
+                text_font(&font, 20.0),
                 TextColor(Color::WHITE),
                 Transform::from_xyz(0.0, 0.0, 1.0),
             ));
@@ -235,33 +231,46 @@ fn keyboard_input(keys: Res<ButtonInput<KeyCode>>, mut table: ResMut<Table>) {
     }
 }
 
-fn mouse_input(
+/// Unified pointer handler for both mouse clicks (desktop) and touches (mobile).
+fn pointer_input(
     mouse: Res<ButtonInput<MouseButton>>,
+    touches: Res<Touches>,
     windows: Query<&Window>,
     cameras: Query<(&Camera, &GlobalTransform)>,
     buttons: Query<(&Btn, &Transform)>,
     mut table: ResMut<Table>,
 ) {
-    if !mouse.just_pressed(MouseButton::Left) {
-        return;
-    }
     let Ok(window) = windows.single() else { return };
-    let Some(cursor) = window.cursor_position() else { return };
     let Ok((camera, cam_transform)) = cameras.single() else { return };
-    let Ok(world) = camera.viewport_to_world_2d(cam_transform, cursor) else { return };
 
-    for (btn, transform) in &buttons {
-        let pos = transform.translation.truncate();
-        let half = Vec2::new(BTN_W, BTN_H) * 0.5;
-        if (world.x - pos.x).abs() > half.x || (world.y - pos.y).abs() > half.y {
-            continue;
+    // Collect this frame's press positions (window/logical coordinates).
+    let mut presses: Vec<Vec2> = Vec::new();
+    if mouse.just_pressed(MouseButton::Left) {
+        if let Some(cursor) = window.cursor_position() {
+            presses.push(cursor);
         }
-        match btn {
-            Btn::Next if table.phase == Phase::HandOver => table.start_hand(),
-            Btn::Fold if active(&table, Btn::Fold) => table.human_action(Action::Fold),
-            Btn::Call if active(&table, Btn::Call) => table.human_action(Action::CheckCall),
-            Btn::Raise if active(&table, Btn::Raise) => table.human_action(Action::BetRaise),
-            _ => {}
+    }
+    for touch in touches.iter_just_pressed() {
+        presses.push(touch.position());
+    }
+
+    for screen in presses {
+        let Ok(world) = camera.viewport_to_world_2d(cam_transform, screen) else {
+            continue;
+        };
+        for (btn, transform) in &buttons {
+            let pos = transform.translation.truncate();
+            let half = Vec2::new(BTN_W, BTN_H) * 0.5;
+            if (world.x - pos.x).abs() > half.x || (world.y - pos.y).abs() > half.y {
+                continue;
+            }
+            match btn {
+                Btn::Next if table.phase == Phase::HandOver => table.start_hand(),
+                Btn::Fold if active(&table, Btn::Fold) => table.human_action(Action::Fold),
+                Btn::Call if active(&table, Btn::Call) => table.human_action(Action::CheckCall),
+                Btn::Raise if active(&table, Btn::Raise) => table.human_action(Action::BetRaise),
+                _ => {}
+            }
         }
     }
 }
@@ -296,24 +305,26 @@ fn redraw(
         Query<(&BtnLabel, &mut Text2d)>,
     )>,
     mut btn_sprites: Query<(&Btn, &mut Sprite)>,
+    ui_font: Res<UiFont>,
 ) {
     if !table.dirty {
         return;
     }
+    let font = &ui_font.0;
 
     for e in &old_cards {
         commands.entity(e).despawn();
     }
 
     // Riley's hand (hidden cards face down unless shown or at showdown).
-    draw_hand(&mut commands, &table.cards[1], &table.up[1], RILEY_Y, 1, table.revealed);
+    draw_hand(&mut commands, font, &table.cards[1], &table.up[1], RILEY_Y, 1, table.revealed);
     // Community board for the flop games.
     if !table.board.is_empty() {
         let ups = vec![true; table.board.len()];
-        draw_hand(&mut commands, &table.board, &ups, BOARD_Y, 9, true);
+        draw_hand(&mut commands, font, &table.board, &ups, BOARD_Y, 9, true);
     }
     // Your hand (always face up to you).
-    draw_hand(&mut commands, &table.cards[0], &table.up[0], YOU_Y, 0, true);
+    draw_hand(&mut commands, font, &table.cards[0], &table.up[0], YOU_Y, 0, true);
 
     set_text(
         &mut texts.p0(),
@@ -379,16 +390,24 @@ fn button_color(kind: Btn, on: bool) -> Color {
 }
 
 /// Lay a hand out left-to-right starting near the row's left edge.
-fn draw_hand(commands: &mut Commands, hand: &[Card], up: &[bool], y: f32, owner: usize, reveal: bool) {
+fn draw_hand(
+    commands: &mut Commands,
+    font: &Handle<Font>,
+    hand: &[Card],
+    up: &[bool],
+    y: f32,
+    owner: usize,
+    reveal: bool,
+) {
     for (i, card) in hand.iter().enumerate() {
         let x = ROW_LEFT + 95.0 + i as f32 * (CARD_W + CARD_GAP);
         // Your own cards (owner 0) and the board (owner 9) are always visible.
         let visible = owner == 0 || owner == 9 || reveal || up.get(i).copied().unwrap_or(false);
-        spawn_card(commands, *card, x, y, !visible);
+        spawn_card(commands, font, *card, x, y, !visible);
     }
 }
 
-fn spawn_card(commands: &mut Commands, card: Card, x: f32, y: f32, face_down: bool) {
+fn spawn_card(commands: &mut Commands, font: &Handle<Font>, card: Card, x: f32, y: f32, face_down: bool) {
     if face_down {
         commands
             .spawn((
@@ -403,10 +422,7 @@ fn spawn_card(commands: &mut Commands, card: Card, x: f32, y: f32, face_down: bo
             .with_children(|p| {
                 p.spawn((
                     Text2d::new("\u{2660}"),
-                    TextFont {
-                        font_size: 40.0,
-                        ..default()
-                    },
+                    text_font(font, 40.0),
                     TextColor(Color::srgb(0.4, 0.46, 0.8)),
                     Transform::from_xyz(0.0, 0.0, 1.0),
                 ));
@@ -435,19 +451,13 @@ fn spawn_card(commands: &mut Commands, card: Card, x: f32, y: f32, face_down: bo
         .with_children(|p| {
             p.spawn((
                 Text2d::new(label),
-                TextFont {
-                    font_size: 28.0,
-                    ..default()
-                },
+                text_font(font, 28.0),
                 TextColor(ink),
                 Transform::from_xyz(0.0, 0.0, 1.0),
             ));
             p.spawn((
                 Text2d::new(corner),
-                TextFont {
-                    font_size: 15.0,
-                    ..default()
-                },
+                text_font(font, 15.0),
                 TextColor(ink),
                 Transform::from_xyz(-CARD_W / 2.0 + 17.0, CARD_H / 2.0 - 14.0, 1.0),
             ));
