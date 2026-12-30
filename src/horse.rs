@@ -705,12 +705,14 @@ impl Table {
         if self.phase != Phase::Betting {
             return;
         }
-        let mut msg = self.notes.join("    ");
+        // Non-breaking spaces: a long line wraps between notes, not inside one.
+        let notes: Vec<String> = self.notes.iter().map(|n| n.replace(' ', "\u{a0}")).collect();
+        let mut msg = notes.join("    ");
         if self.to_act == YOU {
             if !msg.is_empty() {
                 msg.push_str("    ");
             }
-            msg.push_str("◀ Your move");
+            msg.push_str("◀\u{a0}Your\u{a0}move");
         }
         self.message = msg;
     }
