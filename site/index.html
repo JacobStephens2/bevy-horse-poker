@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HORSE Poker</title>
+<meta name="description" content="Five poker games in rotation, built in three game engines: Bevy, Unity and Unreal.">
+<meta name="theme-color" content="#0d4721">
+<link rel="canonical" href="https://horse.stephens.page/">
+<link rel="icon" href="spade.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="HORSE Poker">
+<meta property="og:description" content="Five poker games in rotation, built in three game engines.">
+<meta property="og:url" content="https://horse.stephens.page/">
+<meta property="og:image" content="https://horse.stephens.page/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--felt:#0d4721;--deep:#08301a;--card:#f5f5eb;--gold:#f2d966;--back:#263389;--red:#cc1a1a;--soft:#c9dccd;
+  --serif:Rockwell,"Rockwell Nova","Roboto Slab","Clarendon LT Std",Clarendon,Georgia,serif;
+  --sans:Optima,Candara,"Noto Sans",source-sans-pro,sans-serif}
+*{box-sizing:border-box}
+html{color-scheme:dark;background:var(--felt)}
+body{margin:0;color:var(--soft);font:500 1.125rem/1.55 var(--sans)}
+img{display:block;width:100%;height:auto}
+a{color:var(--gold);text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+h1,h2,p,ul{margin:0}
+h1,h2{color:var(--card);font-family:var(--serif);font-weight:700;line-height:1.05;text-wrap:balance}
+.wrap{width:min(1120px,100% - 2.5rem);margin-inline:auto}
+
+header{padding:clamp(2rem,5vw,3.75rem) 0 0}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:1.5rem 3rem}
+h1{font-size:clamp(2.75rem,8vw,5.5rem)}
+.pitch{margin-top:.9rem;font-size:clamp(1.2rem,2.4vw,1.5rem);line-height:1.35;color:var(--card);max-width:32em}
+.go{display:inline-block;padding:.85rem 1.5rem;border-radius:6px;background:var(--gold);color:var(--deep);font-weight:700;text-decoration:none}
+.go:hover{background:var(--card)}
+
+.hand{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(.4rem,1.5vw,1rem);margin-top:clamp(2rem,5vw,3.5rem);padding:0;list-style:none}
+.hand button{width:100%;padding:.7rem .5rem .8rem;border:0;border-radius:8px;background:var(--back);color:#aab3e6;font:700 clamp(1.6rem,5vw,3rem)/1 var(--serif);cursor:pointer;transition:transform .25s,background-color .25s,color .25s}
+.hand button span{display:block;margin-top:.45rem;font:600 clamp(.72rem,1.6vw,1rem)/1.2 var(--sans)}
+.hand button[aria-pressed=true]{background:var(--card);color:#141414;transform:translateY(-.5rem)}
+.hand li:nth-child(even) button[aria-pressed=true]{color:var(--red)}
+.table{position:relative;margin-top:.75rem;aspect-ratio:16/10;border:1px solid #f5f5eb33;border-radius:8px;overflow:hidden;background:var(--felt)}
+.table img{position:absolute;inset:0;opacity:0;transition:opacity .5s}
+.table img.on{opacity:1}
+
+.engines{padding:clamp(4rem,9vw,7rem) 0}
+.engine{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,15rem);gap:clamp(1.5rem,5vw,4rem);align-items:center;padding:clamp(2rem,4vw,3rem) 0;border-top:1px solid #f5f5eb33}
+.engine:has(.wide){grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+.engine img{border-radius:8px;border:1px solid #f5f5eb33}
+.engine h2{font-size:clamp(1.9rem,4vw,2.75rem)}
+.engine p{margin-top:.7rem;max-width:28em}
+.engine .go{margin-top:1.3rem}
+.engine small{display:block;margin-top:.8rem;font-size:1rem}
+footer{padding:2.25rem 0 3.25rem;background:var(--deep);font-size:1rem}
+@media (max-width:700px){
+  .engine,.engine:has(.wide){grid-template-columns:1fr}
+  .engine img{max-width:15rem}
+  .engine .wide{max-width:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="top">
+    <div>
+      <h1>HORSE Poker</h1>
+      <p class="pitch">Five poker games in rotation, built in three game engines.</p>
+    </div>
+    <a class="go" href="play/">Play in your browser</a>
+  </div>
+  <ul class="hand" aria-label="The five games">
+    <li><button type="button" aria-pressed="true">H<span>Hold’em</span></button></li>
+    <li><button type="button" aria-pressed="false">O<span>Omaha</span></button></li>
+    <li><button type="button" aria-pressed="false">R<span>Razz</span></button></li>
+    <li><button type="button" aria-pressed="false">S<span>Stud</span></button></li>
+    <li><button type="button" aria-pressed="false">E<span>Eight or better</span></button></li>
+  </ul>
+  <div class="table">
+    <img class="on" src="hold-em.webp" width="1280" height="800" alt="A hand of Texas Hold’em against Riley and Morgan on a green table.">
+    <img src="omaha.webp" width="1280" height="800" alt="A hand of Omaha, with four cards each and five on the board.">
+    <img src="razz.webp" width="1280" height="800" alt="A hand of Razz, where the lowest cards win.">
+    <img src="stud.webp" width="1280" height="800" alt="A hand of Seven-Card Stud.">
+    <img src="eight-or-better.webp" width="1280" height="800" alt="A hand of Stud Eight or Better, which splits the pot between high and low.">
+  </div>
+</header>
+
+<main class="wrap engines">
+  <section class="engine">
+    <div>
+      <h2>Bevy</h2>
+      <p>Take on Riley and Morgan. Written in Rust, it runs right on this site.</p>
+      <a class="go" href="play/">Play in your browser</a>
+      <small>Best on a laptop. <a href="https://github.com/JacobStephens2/bevy-horse-poker">Source</a></small>
+    </div>
+    <img class="wide" src="razz.webp" width="1280" height="800" alt="The Bevy version, laid out for a wide screen." loading="lazy">
+  </section>
+  <section class="engine">
+    <div>
+      <h2>Unity</h2>
+      <p>Ada, Boyd and Cleo fill the other seats. Hold your phone upright.</p>
+      <a class="go" href="https://github.com/JacobStephens2/unity-horse-poker/releases/download/v1.0/UnityHorsePoker-v1.0.apk">Download for Android</a>
+      <small>13 MB. <a href="https://github.com/JacobStephens2/unity-horse-poker">Source</a></small>
+    </div>
+    <img src="unity.webp" width="540" height="1200" alt="The Unity version on a phone: three opponents, a flop and buttons to fold, call or raise." loading="lazy">
+  </section>
+  <section class="engine">
+    <div>
+      <h2>Unreal Engine</h2>
+      <p>One opponent, head to head, until somebody runs out of chips.</p>
+      <a class="go" href="https://github.com/JacobStephens2/unreal-horse-poker/releases/download/v2.0/HORSE-Poker-Unreal-v2.0-arm64.apk">Download for Android</a>
+      <small>126 MB. <a href="https://github.com/JacobStephens2/unreal-horse-poker">Source</a></small>
+    </div>
+    <img src="unreal.webp" width="540" height="620" alt="The Unreal Engine version on a phone at the end of a Hold’em hand." loading="lazy">
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Made by <a href="https://stephens.page">Jacob Stephens</a>. More at <a href="https://games.stephens.page">games.stephens.page</a>. The chips are play money.</p>
+    <p>The Android downloads come from GitHub, so your phone will ask before installing them.</p>
+  </div>
+</footer>
+<script>
+  const cards = [...document.querySelectorAll(".hand button")];
+  const tables = [...document.querySelectorAll(".table img")];
+  let current = 0, timer;
+  function show(index) {
+    current = index;
+    cards.forEach((card, i) => card.setAttribute("aria-pressed", i === index));
+    tables.forEach((table, i) => table.classList.toggle("on", i === index));
+  }
+  cards.forEach((card, i) => card.onclick = () => { clearInterval(timer); show(i); });
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    timer = setInterval(() => document.hidden || show((current + 1) % cards.length), 2600);
+</script>
+</body>
+</html>

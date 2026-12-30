@@ -419,7 +419,7 @@ impl Table {
         self.committed = vec![0; self.n()];
         self.pot = 0;
         self.revealed = false;
-        self.message = format!("{} wins the {} pot (everyone folded).", NAMES[winner], total);
+        self.message = format!("{} win{} the {} pot (everyone folded).", NAMES[winner], verb_s(winner), total);
         self.pending
             .push(if winner == YOU { Sfx::Win } else { Sfx::Lose });
         self.phase = Phase::HandOver;

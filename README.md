@@ -22,6 +22,18 @@ cargo run            # debug
 cargo run --release  # optimized
 ```
 
+## Browser
+
+```sh
+./build_web.sh                       # builds dist/: the site, with the game at dist/play/
+```
+
+Requires the Rust `wasm32-unknown-unknown` target, [Trunk](https://trunkrs.dev/)
+and `brotli`. `web/index.html` hosts the game and its sound button. `site/` is the
+page at <https://horse.stephens.page>, which also links to the
+[Unity](https://github.com/JacobStephens2/unity-horse-poker) and
+[Unreal Engine](https://github.com/JacobStephens2/unreal-horse-poker) versions.
+
 ## Android
 
 ```sh
