@@ -12,9 +12,10 @@ mod audio;
 mod cards;
 mod eval;
 mod horse;
+mod music;
 
-use audio::{AudioAssets, Sfx, build_audio_assets, play_sfx};
-use bevy::audio::{AudioSource, Volume};
+use audio::{SfxQueue, build_audio_assets, play_sfx};
+use bevy::audio::AudioSource;
 use bevy::prelude::*;
 use bevy::text::TextBounds;
 use cards::Card;
@@ -94,10 +95,11 @@ pub fn main() {
         }))
         .insert_resource(ClearColor(Color::srgb(0.05, 0.28, 0.13))) // felt green
         .insert_resource(Table::new())
+        .init_resource::<SfxQueue>()
         .add_systems(Startup, setup)
         .add_systems(
             Update,
-            (keyboard_input, pointer_input, redraw, play_pending_sounds).chain(),
+            (keyboard_input, pointer_input, redraw, queue_sounds, play_sfx, music::follow_pot).chain(),
         )
         .run();
 }
@@ -131,12 +133,9 @@ fn setup(
     let font = fonts.add(Font::try_from_bytes(FONT_BYTES.to_vec()).expect("valid font"));
     commands.insert_resource(UiFont(font.clone()));
 
-    // Audio: build clips, store handles, start the looping music bed.
+    // Audio: build clips, store handles, start the looping music.
     let assets = build_audio_assets(&mut sources);
-    commands.spawn((
-        AudioPlayer::new(assets.music.clone()),
-        PlaybackSettings::LOOP.with_volume(Volume::Linear(0.32)),
-    ));
+    music::start(&mut commands, assets.groove.clone(), assets.tension.clone());
     commands.insert_resource(assets);
 
     let gold = Color::srgb(0.95, 0.85, 0.4);
@@ -501,12 +500,8 @@ fn spawn_card(commands: &mut Commands, font: &Handle<Font>, card: Card, x: f32, 
 // Audio
 // ---------------------------------------------------------------------------
 
-fn play_pending_sounds(mut commands: Commands, assets: Res<AudioAssets>, mut table: ResMut<Table>) {
-    if table.pending.is_empty() {
-        return;
-    }
-    let sounds: Vec<Sfx> = table.pending.drain(..).collect();
-    for sfx in sounds {
-        play_sfx(&mut commands, &assets, sfx);
+fn queue_sounds(mut table: ResMut<Table>, mut queue: ResMut<SfxQueue>) {
+    if !table.pending.is_empty() {
+        table.pending.drain(..).for_each(|sfx| queue.push(sfx));
     }
 }

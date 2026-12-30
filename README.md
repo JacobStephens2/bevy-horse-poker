@@ -72,7 +72,8 @@ full tie-break rules.
   lowball for the Razz / eight-or-better low halves. Unit-tested.
 - `horse.rs` — the `Table` resource: variant rotation, the fixed-limit betting
   state machine, a heuristic AI opponent, and split-pot showdowns.
-- `audio.rs` — procedurally synthesized WAV clips (deal/chip/check/fold/win/lose)
-  plus a looping music bed, generated into Bevy `AudioSource` assets at startup.
+- `audio.rs` — procedurally synthesized WAV clips (deal/chip/check/fold/win/lose),
+  generated into Bevy `AudioSource` assets at startup.
+- `music.rs` — the looping groove, and a second layer that fades in as the pot grows.
 - `main.rs` — Bevy ECS app: input, a dirty-flag `redraw` system that re-lays the
   card sprites, and audio playback.

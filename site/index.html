@@ -28,14 +28,18 @@ h1,h2,p,ul{margin:0}
 h1,h2{color:var(--card);font-family:var(--serif);font-weight:700;line-height:1.05;text-wrap:balance}
 .wrap{width:min(1120px,100% - 2.5rem);margin-inline:auto}
 
-header{padding:clamp(2rem,5vw,3.75rem) 0 0}
-.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:1.5rem 3rem}
+header{padding:clamp(1.75rem,4vw,3rem) 0 0}
 h1{font-size:clamp(2.75rem,8vw,5.5rem)}
-.pitch{margin-top:.9rem;font-size:clamp(1.2rem,2.4vw,1.5rem);line-height:1.35;color:var(--card);max-width:32em}
+.pitch{margin-top:.9rem;font-size:clamp(1.2rem,2.4vw,1.5rem);line-height:1.35;color:var(--card);max-width:36em}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(.6rem,1.5vw,1rem);margin-top:1.6rem;padding:0;list-style:none}
+.picks a{display:block;height:100%;padding:.95rem 1.2rem 1.05rem;border-radius:8px;background:var(--gold);color:var(--deep);text-decoration:none}
+.picks a:hover{background:var(--card)}
+.picks b{display:block;font:700 clamp(1.35rem,2.6vw,1.9rem)/1.1 var(--serif)}
+.picks span{display:block;margin-top:.3rem;font-weight:600;font-size:1.05rem}
 .go{display:inline-block;padding:.85rem 1.5rem;border-radius:6px;background:var(--gold);color:var(--deep);font-weight:700;text-decoration:none}
 .go:hover{background:var(--card)}
 
-.hand{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(.4rem,1.5vw,1rem);margin-top:clamp(2rem,5vw,3.5rem);padding:0;list-style:none}
+.hand{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(.4rem,1.5vw,1rem);margin-top:clamp(1.6rem,3vw,2.25rem);padding:0;list-style:none}
 .hand button{width:100%;padding:.7rem .5rem .8rem;border:0;border-radius:8px;background:var(--back);color:#aab3e6;font:700 clamp(1.6rem,5vw,3rem)/1 var(--serif);cursor:pointer;transition:transform .25s,background-color .25s,color .25s}
 .hand button span{display:block;margin-top:.45rem;font:600 clamp(.72rem,1.6vw,1rem)/1.2 var(--sans)}
 .hand button[aria-pressed=true]{background:var(--card);color:#141414;transform:translateY(-.5rem)}
@@ -54,6 +58,10 @@ h1{font-size:clamp(2.75rem,8vw,5.5rem)}
 .engine small{display:block;margin-top:.8rem;font-size:1rem}
 footer{padding:2.25rem 0 3.25rem;background:var(--deep);font-size:1rem}
 @media (max-width:700px){
+  .picks{grid-template-columns:1fr}
+  .picks a{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;padding:.8rem 1rem}
+  .picks b{font-size:1.25rem}
+  .picks span{margin:0;font-size:.95rem;text-align:right;white-space:nowrap}
   .engine,.engine:has(.wide){grid-template-columns:1fr}
   .engine img{max-width:15rem}
   .engine .wide{max-width:none}
@@ -63,13 +71,13 @@ footer{padding:2.25rem 0 3.25rem;background:var(--deep);font-size:1rem}
 </head>
 <body>
 <header class="wrap">
-  <div class="top">
-    <div>
-      <h1>HORSE Poker</h1>
-      <p class="pitch">Five poker games in rotation, built in three game engines.</p>
-    </div>
-    <a class="go" href="play/">Play in your browser</a>
-  </div>
+  <h1>HORSE Poker</h1>
+  <p class="pitch">Five poker games in rotation, built three times: in Bevy, Unity and Unreal Engine.</p>
+  <ul class="picks" aria-label="The three game engines">
+    <li><a href="play/"><b>Bevy</b><span>Play in your browser</span></a></li>
+    <li><a href="unity/"><b>Unity</b><span>Play in your browser</span></a></li>
+    <li><a href="#unreal"><b>Unreal Engine</b><span>Download for Android</span></a></li>
+  </ul>
   <ul class="hand" aria-label="The five games">
     <li><button type="button" aria-pressed="true">H<span>Hold’em</span></button></li>
     <li><button type="button" aria-pressed="false">O<span>Omaha</span></button></li>
@@ -105,7 +113,7 @@ footer{padding:2.25rem 0 3.25rem;background:var(--deep);font-size:1rem}
     </div>
     <img src="unity.webp" width="540" height="1200" alt="The Unity version on a phone: three opponents, a flop and buttons to fold, call or raise." loading="lazy">
   </section>
-  <section class="engine">
+  <section class="engine" id="unreal">
     <div>
       <h2>Unreal Engine</h2>
       <p>One opponent, head to head, until somebody runs out of chips.</p>

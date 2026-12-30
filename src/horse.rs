@@ -420,10 +420,20 @@ impl Table {
         self.pot = 0;
         self.revealed = false;
         self.message = format!("{} win{} the {} pot (everyone folded).", NAMES[winner], verb_s(winner), total);
-        self.pending
-            .push(if winner == YOU { Sfx::Win } else { Sfx::Lose });
+        self.end_sound(winner == YOU);
         self.phase = Phase::HandOver;
         self.dirty = true;
+    }
+
+    /// The hand's closing sound. After you fold, you only hear the pot being raked in.
+    fn end_sound(&mut self, you_won: bool) {
+        self.pending.push(if you_won {
+            Sfx::Win
+        } else if self.folded[YOU] {
+            Sfx::Chip
+        } else {
+            Sfx::Lose
+        });
     }
 
     /// Collect the street's bets and advance to the next street (or showdown),
@@ -587,8 +597,7 @@ impl Table {
         } else {
             "Showdown.".into()
         };
-        self.pending
-            .push(if net > 0 { Sfx::Win } else { Sfx::Lose });
+        self.end_sound(net > 0);
         self.phase = Phase::HandOver;
         self.dirty = true;
     }
