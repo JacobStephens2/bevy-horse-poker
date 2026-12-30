@@ -32,7 +32,8 @@ Requires the Rust `wasm32-unknown-unknown` target, [Trunk](https://trunkrs.dev/)
 and `brotli`. `web/index.html` hosts the game and its sound button. `site/` is the
 page at <https://horse.stephens.page>, which also links to the
 [Unity](https://github.com/JacobStephens2/unity-horse-poker) (whose own repo builds
-the browser version at `/unity/`) and [Unreal Engine](https://github.com/JacobStephens2/unreal-horse-poker) versions.
+the browser version at `/unity/`) and [Unreal Engine](https://github.com/JacobStephens2/unreal-horse-poker)
+(at `/unreal/`) versions.
 
 ## Android
 
