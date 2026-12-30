@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play HORSE Poker</title>
+<meta name="theme-color" content="#0d4721">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d4721'/%3E%3Cpath fill='%23f5f5eb' d='M16 5c4 5 9 7 9 12a5 5 0 0 1-8 4l2 6h-6l2-6a5 5 0 0 1-8-4c0-5 5-7 9-12z'/%3E%3C/svg%3E">
+<style>
+  html, body { margin: 0; height: 100%; background: #0d4721; color: #f5f5eb; font: 600 15px/1 system-ui, sans-serif; overflow: hidden; }
+  main { height: 100%; }
+  canvas { display: block; outline: 0; touch-action: none; }
+  nav { position: fixed; inset: 12px 12px auto; display: flex; justify-content: space-between; pointer-events: none; }
+  nav > * { pointer-events: auto; font: inherit; color: inherit; text-decoration: none; padding: 11px 14px; border: 1px solid #f5f5eb55; border-radius: 6px; background: #08301acc; cursor: pointer; }
+  nav > :hover { border-color: #f2d966; }
+  nav > :focus-visible { outline: 3px solid #f2d966; outline-offset: 2px; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; line-height: 1.5; pointer-events: none; }
+  .ready #loading { display: none; }
+</style>
+<script>
+  // Browsers start audio paused until the player clicks or presses a key, and the
+  // game has no volume control, so the page resumes and pauses its audio.
+  const contexts = [];
+  window.AudioContext = class extends window.AudioContext {
+    constructor(...options) { super(...options); contexts.push(this); }
+  };
+  let sound = true;
+  try { sound = localStorage.getItem("horse-sound") !== "off"; } catch {}
+  const applySound = () => contexts.forEach(context => sound ? context.resume() : context.suspend());
+  for (const event of ["pointerup", "keydown"]) addEventListener(event, applySound, true);
+</script>
+<link data-trunk rel="rust" href="../Cargo.toml" data-bin="horse" data-wasm-opt="z" data-wasm-opt-params="--all-features">
+</head>
+<body>
+<main><canvas id="table" aria-label="HORSE poker table. F folds, C checks or calls, B bets or raises, Space deals the next hand."></canvas></main>
+<p id="loading">Dealing you in…</p>
+<nav><a href="../">All versions</a><button id="sound" type="button"></button></nav>
+<script>
+  const button = document.getElementById("sound");
+  const label = () => { button.textContent = sound ? "Sound on" : "Sound off"; button.setAttribute("aria-pressed", sound); };
+  button.onclick = () => {
+    sound = !sound;
+    try { localStorage.setItem("horse-sound", sound ? "on" : "off"); } catch {}
+    label();
+    applySound();
+    document.getElementById("table").focus(); // the game only hears keys while the table has focus
+  };
+  label();
+  addEventListener("TrunkApplicationStarted", () => document.body.classList.add("ready"));
+</script>
+<noscript>The game needs JavaScript and WebAssembly.</noscript>
+</body>
+</html>

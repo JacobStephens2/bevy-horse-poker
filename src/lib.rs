@@ -84,6 +84,9 @@ pub fn main() {
                 resolution: (1100u32, 820u32).into(),
                 // Mobile: take the whole screen and respect notches.
                 resizable: true,
+                // Browser: draw into the page's canvas (see web/index.html).
+                canvas: Some("#table".to_string()),
+                fit_canvas_to_parent: true,
                 ..default()
             }),
             ..default()
@@ -113,6 +116,7 @@ fn setup(
     // Scale so the whole table is always visible, whatever the screen aspect.
     commands.spawn((
         Camera2d,
+        Msaa::Off, // flat rectangles and text gain nothing from it, and it costs phones the most
         Projection::Orthographic(OrthographicProjection {
             scaling_mode: bevy::camera::ScalingMode::AutoMin {
                 min_width: 1120.0,
@@ -350,7 +354,7 @@ fn redraw(
                     "BET / RAISE".into()
                 }
             }
-            Btn::Next => "NEXT HAND (Space)".into(),
+            Btn::Next => "NEXT HAND".into(),
         };
     }
     for (kind, mut sprite) in &mut btn_sprites {
