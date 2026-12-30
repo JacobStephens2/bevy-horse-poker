@@ -16,6 +16,7 @@ mod horse;
 use audio::{AudioAssets, Sfx, build_audio_assets, play_sfx};
 use bevy::audio::{AudioSource, Volume};
 use bevy::prelude::*;
+use bevy::text::TextBounds;
 use cards::Card;
 use horse::{Action, NAMES, Phase, Table, YOU};
 
@@ -144,8 +145,10 @@ fn setup(
     spawn_text(&mut commands, &font, "", 23.0, gold, 0.0, 348.0, GameLabel);
 
     spawn_text(&mut commands, &font, "", 26.0, Color::srgb(1.0, 0.92, 0.6), 430.0, 250.0, PotText);
-    spawn_text(&mut commands, &font, "", 22.0, Color::srgb(1.0, 0.96, 0.78), 0.0, -262.0, StatusText);
-    spawn_text(&mut commands, &font, "", 17.0, Color::srgb(0.85, 0.95, 0.85), 430.0, 30.0, ShowdownText);
+    spawn_text(&mut commands, &font, "", 22.0, Color::srgb(1.0, 0.96, 0.78), 0.0, -262.0,
+        (StatusText, wrap(1080.0)));
+    spawn_text(&mut commands, &font, "", 17.0, Color::srgb(0.85, 0.95, 0.85), 430.0, 30.0,
+        (ShowdownText, TextBounds::new_horizontal(250.0)));
 
     spawn_button(&mut commands, &font, Btn::Fold, BTN_XS[0]);
     spawn_button(&mut commands, &font, Btn::Call, BTN_XS[1]);
@@ -170,6 +173,14 @@ fn text_font(font: &Handle<Font>, size: f32) -> TextFont {
         font_size: size,
         ..default()
     }
+}
+
+/// Center text and wrap it, so long lines stay on a narrow (portrait) screen.
+fn wrap(width: f32) -> impl Bundle {
+    (
+        TextBounds::new_horizontal(width),
+        TextLayout::new_with_justify(Justify::Center),
+    )
 }
 
 fn spawn_text(
